@@ -1,6 +1,6 @@
 # SevaAngan (सेवा आँगन)
 
-An offline-first, bilingual (**Hindi / English**) Anganwadi worker workload & support PWA built for **LOOP Hackathon — Problem Statement PS 5**.
+An offline-first, bilingual (**Hindi / English**) Anganwadi worker workload & support PWA built for **Devpost ForgeHack 2026 (December edition)**.
 
 - **Frontend:** Plain HTML, CSS, and JavaScript (no heavy framework — tiny payload for low-end Android phones on 3G).
 - **Offline Storage:** Service Worker (`public/sw.js`) + IndexedDB (`public/idb.js`) with an outbox sync queue.
