@@ -19,10 +19,21 @@
   function fmt(s) { if (!s) return ''; var p = s.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
   function fmtShort(s) { if (!s) return ''; var p = s.split('-'); return p[2] + '/' + p[1]; }
   function monthsOld(dob) {
+    if (!dob) return 0;
     var p = dob.split('-').map(Number);
     var mo = (today.getFullYear() - p[0]) * 12 + (today.getMonth() + 1 - p[1]);
     if (today.getDate() < p[2]) mo--;
     return Math.max(0, mo);
+  }
+  function splitAge(dob) {
+    var mo = monthsOld(dob);
+    return { years: Math.floor(mo / 12), months: mo % 12, totalMonths: mo };
+  }
+  function dobFromAge(years, months) {
+    var y = Math.max(0, Math.min(18, parseInt(years, 10) || 0));
+    var m = Math.max(0, Math.min(11, parseInt(months, 10) || 0));
+    var d = new Date(today.getFullYear() - y, today.getMonth() - m, 1);
+    return iso(d);
   }
   function hhmm(t) { var d = new Date(t); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
   function uuid() {
@@ -969,9 +980,22 @@
       (ui.demoMode ? '<button class="btn ghost block" style="margin-top:10px" data-a="reset">' + (ui.resetArm ? T('पक्का? फिर से दबाएँ', 'Sure? Tap again') : T('डेमो डेटा रीसेट करें', 'Reset demo data')) + '</button>' : '');
   }
 
+  function renderDobSection() {
+    var rows = S.children.map(function (c) {
+      var dobText = c.dob ? fmt(c.dob) : '—';
+      return '<div class="row"><div class="who"><b>' + esc(nm(c)) + '</b>' +
+        '<span>' + T('उम्र', 'Age') + ': <b>' + ageText(monthsOld(c.dob)) + '</b> · ' + T('जन्म तिथि', 'DOB') + ': <b class="num">' + esc(dobText) + '</b> · ' + sexLabel(c) + '</span></div>' +
+        '<button class="btn xs primary" data-a="editdob" data-id="' + esc(c.id) + '">' + T('बदलें', 'Update') + '</button></div>';
+    }).join('');
+    return '<section class="card" id="dob-section"><div class="head"><h2>' + T('जन्म तिथि एवं उम्र', 'Date of birth & age') + '</h2><span class="chip mute">' + S.children.length + ' ' + T('बच्चे', 'children') + '</span></div>' +
+      '<p class="sub" style="margin:-4px 0 8px">' + T('बच्चे की जन्म तिथि या उम्र (वर्ष और महीने) बदलें — वज़न जाँच और रिपोर्ट अपने आप अपडेट होंगी।', 'Update a child’s date of birth or age (years & months) — growth flags and reports update automatically.') + '</p>' +
+      (rows || '<p class="sub">' + T('कोई रिकॉर्ड नहीं।', 'No records.') + '</p>') +
+      '</section>';
+  }
+
   function renderChildMgmt() {
     var rows = S.children.map(function (c) {
-      return '<div class="row"><div class="who"><b>' + esc(nm(c)) + '</b><span>' + ageText(monthsOld(c.dob)) + ' · ' + sexLabel(c) + (c.guardian_name ? ' · ' + esc(c.guardian_name) : '') + '</span></div>' +
+      return '<div class="row"><div class="who"><b>' + esc(nm(c)) + '</b><span>' + ageText(monthsOld(c.dob)) + ' · ' + T('जन्म', 'DOB') + ': ' + esc(fmt(c.dob)) + ' · ' + sexLabel(c) + (c.guardian_name ? ' · ' + esc(c.guardian_name) : '') + '</span></div>' +
         '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
         '<button class="btn xs" data-a="editchild" data-id="' + esc(c.id) + '">' + T('बदलें', 'Edit') + '</button>' +
         '<button class="btn xs danger" data-a="delchild" data-id="' + esc(c.id) + '">' + T('डेटा हटाएँ', 'Erase') + '</button></div></div>';
@@ -1000,6 +1024,7 @@
       '<div class="field"><label for="manual-h">' + T('हाथ से रिपोर्ट बनाने में कितने घंटे लगते हैं?', 'How many hours does the report take by hand?') + '</label><input id="manual-h" type="number" inputmode="decimal" step="0.5" min="0" value="' + ui.manualH + '"></div>' +
       '<p>' + T('ऐप से लगभग 2 मिनट। बचत: ', 'About 2 minutes in the app. Saved: ') + '<b class="num" id="saved">' + saved.toFixed(1) + '</b> ' + T('घंटे प्रति माह।', 'hours per month.') + '</p>' +
       '<p class="note">' + T('ये घंटे अनुमान हैं। असली संख्या के लिए किसी आँगनवाड़ी कार्यकर्ता से पूछकर भरें।', 'These hours are an estimate. Enter an actual worker estimate if known.') + '</p></section>' +
+      renderDobSection() +
       renderChildMgmt();
   }
 
@@ -1490,14 +1515,46 @@
   }
   function closeModal() { var m = $('#modal'); m.hidden = true; m.innerHTML = ''; }
 
+  function dobAgeFieldsHtml(prefix, dobVal) {
+    var a = splitAge(dobVal);
+    return '<div class="field"><label for="' + prefix + '-dob">' + T('जन्म तिथि (Date of Birth)', 'Date of birth') + '</label>' +
+      '<input id="' + prefix + '-dob" type="date" max="' + TODAY + '" required value="' + esc(dobVal) + '"></div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
+      '<div class="field"><label for="' + prefix + '-age-y">' + T('उम्र (वर्ष)', 'Age (years)') + '</label>' +
+      '<input id="' + prefix + '-age-y" type="number" inputmode="numeric" min="0" max="10" step="1" value="' + a.years + '"></div>' +
+      '<div class="field"><label for="' + prefix + '-age-m">' + T('अतिरिक्त महीने', 'Extra months') + '</label>' +
+      '<input id="' + prefix + '-age-m" type="number" inputmode="numeric" min="0" max="11" step="1" value="' + a.months + '"></div></div>' +
+      '<p class="note" id="' + prefix + '-age-preview" style="margin:-2px 0 10px">' +
+      T('गणना की गई उम्र: ', 'Calculated age: ') + '<b>' + ageText(a.totalMonths) + '</b> · ' + T('जन्म तिथि: ', 'DOB: ') + '<b class="num">' + esc(fmt(dobVal)) + '</b></p>';
+  }
+
+  function syncAgePreview(prefix, source) {
+    var dobEl = document.getElementById(prefix + '-dob');
+    var yEl = document.getElementById(prefix + '-age-y');
+    var mEl = document.getElementById(prefix + '-age-m');
+    var prev = document.getElementById(prefix + '-age-preview');
+    if (!dobEl || !yEl || !mEl || !prev) return;
+    if (source === 'dob' && dobEl.value) {
+      var sp = splitAge(dobEl.value);
+      yEl.value = String(sp.years);
+      mEl.value = String(sp.months);
+    } else if (source === 'age') {
+      dobEl.value = dobFromAge(yEl.value, mEl.value);
+    }
+    var finalDob = dobEl.value;
+    var finalAge = splitAge(finalDob);
+    prev.innerHTML = T('गणना की गई उम्र: ', 'Calculated age: ') + '<b>' + ageText(finalAge.totalMonths) + '</b> · ' + T('जन्म तिथि: ', 'DOB: ') + '<b class="num">' + esc(fmt(finalDob)) + '</b>';
+  }
+
   function openAddChildModal() {
+    var defaultDob = daysAgo(1200);
     openModal(
       '<div class="head"><h2>' + T('नया बच्चा जोड़ें', 'Add child') + '</h2><button class="btn xs" data-a="mclose">✕</button></div>' +
       '<form id="add-child-form">' +
       '<div class="field"><label for="c-hi">' + T('नाम (हिंदी में)', 'Name (Hindi)') + '</label><input id="c-hi" type="text" required placeholder="आरव"></div>' +
       '<div class="field"><label for="c-en">' + T('नाम (अंग्रेज़ी में)', 'Name (English)') + '</label><input id="c-en" type="text" required placeholder="Aarav"></div>' +
       '<div class="field"><label for="c-sex">' + T('लिंग', 'Sex') + '</label><select id="c-sex"><option value="M">' + T('लड़का (M)', 'Boy (M)') + '</option><option value="F">' + T('लड़की (F)', 'Girl (F)') + '</option></select></div>' +
-      '<div class="field"><label for="c-dob">' + T('जन्म तिथि', 'Date of birth') + '</label><input id="c-dob" type="date" required value="' + daysAgo(1200) + '"></div>' +
+      dobAgeFieldsHtml('c', defaultDob) +
       '<div class="field"><label for="c-guard">' + T('अभिभावक का नाम (वैकल्पिक)', 'Guardian name (optional)') + '</label><input id="c-guard" type="text"></div>' +
       '<label class="check-line"><input id="c-consent" type="checkbox" required><span>' + T('DPDP अधिनियम: मैंने माता-पिता/अभिभावक से केवल आँगनवाड़ी रिकॉर्ड के लिए सहमति ली है।', 'DPDP Act: I confirm parent/guardian consent for essential Anganwadi records only.') + '</span></label>' +
       '<button class="btn primary block" type="submit">' + T('बच्चा जोड़ें', 'Save child') + '</button></form>'
@@ -1513,9 +1570,22 @@
       '<div class="field"><label for="ec-hi">' + T('नाम (हिंदी में)', 'Name (Hindi)') + '</label><input id="ec-hi" type="text" required value="' + esc(c.name_hi) + '"></div>' +
       '<div class="field"><label for="ec-en">' + T('नाम (अंग्रेज़ी में)', 'Name (English)') + '</label><input id="ec-en" type="text" required value="' + esc(c.name_en) + '"></div>' +
       '<div class="field"><label for="ec-sex">' + T('लिंग', 'Gender / Sex') + '</label><select id="ec-sex"><option value="M"' + (c.sex === 'M' ? ' selected' : '') + '>' + T('लड़का (M)', 'Boy (M)') + '</option><option value="F"' + (c.sex === 'F' ? ' selected' : '') + '>' + T('लड़की (F)', 'Girl (F)') + '</option></select></div>' +
-      '<div class="field"><label for="ec-dob">' + T('जन्म तिथि', 'Date of birth') + '</label><input id="ec-dob" type="date" required value="' + esc(c.dob) + '"></div>' +
+      dobAgeFieldsHtml('ec', c.dob || daysAgo(1200)) +
       '<div class="field"><label for="ec-guard">' + T('अभिभावक का नाम (वैकल्पिक)', 'Guardian name (optional)') + '</label><input id="ec-guard" type="text" value="' + esc(c.guardian_name || '') + '"></div>' +
       '<button class="btn primary block" type="submit">' + T('बदलाव सेव करें', 'Save changes') + '</button></form>'
+    );
+  }
+
+  function openDobModal(id) {
+    var c = kid(id);
+    if (!c) return;
+    openModal(
+      '<div class="head"><h2>' + T('जन्म तिथि एवं उम्र बदलें', 'Update DOB & age') + '</h2><button class="btn xs" data-a="mclose">✕</button></div>' +
+      '<p class="sub" style="margin:-4px 0 12px"><b>' + esc(nm(c)) + '</b> · ' + sexLabel(c) + '</p>' +
+      '<form id="dob-form" data-id="' + esc(c.id) + '">' +
+      dobAgeFieldsHtml('ud', c.dob || daysAgo(1200)) +
+      '<p class="note" style="margin:0 0 12px">' + T('आप या तो जन्म तिथि चुन सकती हैं या उम्र (वर्ष और महीने) भर सकती हैं — दूसरा मान अपने आप अपडेट हो जाएगा।', 'Pick a date of birth OR enter age (years and months) — the other updates automatically.') + '</p>' +
+      '<button class="btn primary block" type="submit">' + T('जन्म तिथि व उम्र सेव करें', 'Save DOB & age') + '</button></form>'
     );
   }
 
@@ -1626,6 +1696,37 @@
           ? T('बदलाव फ़ोन में सेव हुए — इंटरनेट आने पर सिंक होंगे', 'Edit saved offline — will sync when online')
           : T('बच्चे की जानकारी अपडेट हुई', 'Child details updated')
       );
+    } else if (e.target.id === 'dob-form') {
+      e.preventDefault();
+      var dobId = e.target.dataset.id;
+      var dobTarget = kid(dobId);
+      if (!dobTarget) return;
+      var nextDob = $('#ud-dob').value;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(nextDob) || nextDob > TODAY) {
+        toast(T('सही जन्म तिथि चुनें (आज के बाद नहीं)', 'Pick a valid date of birth (not in the future)'));
+        return;
+      }
+      var dobUpdated = {
+        id: dobId,
+        centre_id: S.activeCentre ? S.activeCentre.id : dobTarget.centre_id,
+        name_hi: dobTarget.name_hi,
+        name_en: dobTarget.name_en,
+        sex: dobTarget.sex,
+        dob: nextDob,
+        guardian_name: dobTarget.guardian_name || null,
+        consent_recorded_at: dobTarget.consent_recorded_at || Date.now(),
+        is_demo: dobTarget.is_demo,
+        updated_at: Date.now(),
+      };
+      S.children = S.children.map(function (c) { return c.id === dobId ? dobUpdated : c; });
+      queueMutation('children', dobId, 'upsert', dobUpdated);
+      closeModal();
+      render();
+      toast(
+        ui.netState === 'offline'
+          ? T('जन्म तिथि व उम्र फ़ोन में सेव हुई — इंटरनेट आने पर सिंक होगी', 'DOB & age saved offline — will sync when online')
+          : T('जन्म तिथि व उम्र अपडेट हुई (' + ageText(monthsOld(nextDob)) + ')', 'DOB & age updated (' + ageText(monthsOld(nextDob)) + ')')
+      );
     }
   });
 
@@ -1695,6 +1796,7 @@
     else if (a === 'showconflicts') { showConflictsModal(); }
     else if (a === 'openaddchild') { openAddChildModal(); }
     else if (a === 'editchild') { openEditChildModal(id); }
+    else if (a === 'editdob') { openDobModal(id); }
     else if (a === 'delchild') {
       var targetKid = kid(id);
       var kLabel = targetKid ? esc(nm(targetKid)) : esc(id);
@@ -1893,6 +1995,12 @@
     }
     else if (t.id === 'as-q') asst.q = t.value;
     else if (t.id === 'v-note') ui.vNote = t.value;
+    else if (t.id === 'c-dob') syncAgePreview('c', 'dob');
+    else if (t.id === 'c-age-y' || t.id === 'c-age-m') syncAgePreview('c', 'age');
+    else if (t.id === 'ec-dob') syncAgePreview('ec', 'dob');
+    else if (t.id === 'ec-age-y' || t.id === 'ec-age-m') syncAgePreview('ec', 'age');
+    else if (t.id === 'ud-dob') syncAgePreview('ud', 'dob');
+    else if (t.id === 'ud-age-y' || t.id === 'ud-age-m') syncAgePreview('ud', 'age');
     else if (t.id === 'manual-h') {
       var h = parseFloat(t.value); ui.manualH = h >= 0 ? h : 0;
       var el = $('#saved'); if (el) el.textContent = Math.max(0, ui.manualH - 2 / 60).toFixed(1);

@@ -1032,6 +1032,21 @@ export function createApp() {
     }
   });
 
+  // Direct download route for the standalone demo walkthrough video
+  app.get(['/download/sevaangan-demo-walkthrough.mp4', '/sevaangan-demo-walkthrough.mp4'], (req: Request, res: Response) => {
+    const videoPath = path.resolve(process.cwd(), 'sevaangan-demo-walkthrough.mp4');
+    if (!fs.existsSync(videoPath)) {
+      res.status(404).json({ error: 'Demo video not found' });
+      return;
+    }
+    if (req.query.play === '1') {
+      res.type('video/mp4');
+      res.sendFile(videoPath);
+      return;
+    }
+    res.download(videoPath, 'sevaangan-demo-walkthrough.mp4');
+  });
+
   app.get('*', (req: Request, res: Response) => {
     if (req.path.startsWith('/api/')) {
       res.status(404).json({ error: 'API route not found' });

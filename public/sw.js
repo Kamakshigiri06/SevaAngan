@@ -1,5 +1,5 @@
 /* SevaAngan Offline-First Service Worker (tiny shell cache for 3G phones) */
-var CACHE_NAME = 'sevaangan-shell-v9';
+var CACHE_NAME = 'sevaangan-shell-v10';
 var SHELL_FILES = [
   '/',
   '/style.css',
