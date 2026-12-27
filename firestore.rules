@@ -1,0 +1,10 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // SevaAngan stores operational records in SQLite behind authenticated Express APIs.
+    // Firebase is used strictly for Authentication, so direct client Firestore access is denied.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

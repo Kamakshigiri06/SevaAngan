@@ -1,0 +1,6 @@
+{
+  "name": "SevaAngan",
+  "description": "Offline-first bilingual (Hindi/English) Anganwadi worker workload & support PWA with growth tracking, home visits, activity plans, monthly PDF reports, supervisor dashboard, server-side AI assistant, and Gemini speech-to-translated-text.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="hi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>SevaAngan — सेवा आँगन</title>
+    <meta name="description" content="Offline-first bilingual (Hindi/English) Anganwadi worker workload &amp; support PWA with growth tracking, home visits, activity plans, monthly PDF reports, supervisor dashboard, server-side AI assistant, and Gemini speech-to-translated-text." />
+    <meta property="og:title" content="SevaAngan" />
+    <meta property="og:description" content="Offline-first bilingual (Hindi/English) Anganwadi worker support app for attendance, child weight tracking, home visits, activities, and reports." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#0e7a6e" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="SevaAngan" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700&family=Inter:wght@400;500;600&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <div class="app">
+      <div id="auth-screen" hidden></div>
+      <div id="main-app" hidden>
+        <header class="top">
+          <div class="top-row">
+            <div class="brand">
+              <h1 id="h-title">सेवा आँगन</h1>
+              <p id="today-line"></p>
+            </div>
+            <div class="tools">
+              <div class="seg lang" id="lang" role="group" aria-label="Language / भाषा"></div>
+              <button class="icon-btn" id="theme-btn" data-a="theme" aria-label="Theme / थीम">☾</button>
+              <div class="net" id="net" role="status" aria-live="polite"><i></i><span id="net-t"></span></div>
+            </div>
+          </div>
+          <div id="header-actions" class="header-meta"></div>
+          <div id="banner"></div>
+        </header>
+        <main id="view"></main>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" hidden role="status" aria-live="polite"></div>
+    <button class="fab" id="fab" data-a="aopen" aria-label="Add new entry / नई एंट्री जोड़ें" hidden></button>
+    <div id="sheet" hidden></div>
+    <div id="modal" hidden></div>
+    <nav class="nav" id="navwrap" hidden><div class="nav-in" id="nav"></div></nav>
+
+    <script src="/idb.js"></script>
+    <script type="module" src="/firebase-auth.js"></script>
+    <script src="/app.js"></script>
+  </body>
+</html>
